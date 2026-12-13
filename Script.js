@@ -11,7 +11,7 @@ const SPEC={farmer:{n:'کشاورز',i:'🧑‍🌾'},engineer:{n:'مهندس',i
 const NAMES=['سارا','کاوه','نیلوفر','بهرام','مینا','آرش','هستی','پویا','لیلا','رضا','نرگس','سیامک','مهسا','کامران','آیدا','فرهاد'];
 const BASE={food:4,water:3,wood:3,iron:6,fuel:9},GEAR={weapon:{n:'سلاح',i:'🔫',p:45},kit:{n:'کیت کمک‌های اولیه',i:'🩹',p:30}};
 const B={
- dorm:{n:'خوابگاه',i:'🛏️',cost:{wood:25,iron:5},t:1,d:'هر سطح ۴ نفر ظرفیت اسکان اضافه می‌کند (پایه: ۲ نفر).',eff:l=>`ظرفیت کل ${fa(2+l*4)} نفر`},
+ dorm:{n:'خوابگاه',i:'🛏️',cost:{wood:25,iron:5},t:1,d:'هر سطح ۴ نفر ظرفیت اسکان اضافه می‌کند (پایه: ۴ نفر).',eff:l=>`ظرفیت کل ${fa(4+l*4)} نفر`},
  storage:{n:'انبار',i:'📦',cost:{wood:30,iron:8},t:1,d:'سقف ذخیره غذا، آب، چوب، آهن و سوخت را بالا می‌برد (پایه: ۸۰).',eff:l=>`سقف ${fa(80+l*120)}`},
  kitchen:{n:'آشپزخانه',i:'🍲',cost:{wood:20,iron:10,money:20},t:2,d:'مصرف غذا را هر سطح ۱۰٪ کم می‌کند.',eff:l=>`مصرف غذا ${fa(l*10)}٪ کمتر`},
  farm:{n:'مزرعه کوچک',i:'🌱',cost:{wood:20,iron:5,money:10},t:1,slots:1,spec:'farmer',prod:{food:5},d:'کارگران مزرعه غذا تولید می‌کنند. کشاورز بازده کامل دارد، بقیه کمتر.',eff:l=>`${fa(l*2)} کارگر · غذا`},
@@ -41,7 +41,7 @@ const Q=[
 let s=null,tab='manage',mq=[],mo=false,SETT={auto:true,motion:true},ex={zone:'store',party:[],days:1};
 try{Object.assign(SETT,JSON.parse(localStorage.getItem(SET)||'{}'))}catch(e){}
 const lvl=k=>s.bl[k]||0,inQ=k=>s.q.find(q=>q.k===k),byId=id=>s.surv.find(p=>p.id===id);
-const housing=()=>2+lvl('dorm')*4,cap=()=>80+lvl('storage')*120,maxParty=()=>2+lvl('command');
+const housing=()=>4+lvl('dorm')*4,cap=()=>80+lvl('storage')*120,maxParty=()=>2+lvl('command');
 const up=p=>p.skill<=2?1:p.skill<=4?2:3;
 const costOf=(k,L)=>{const o={};for(const r in B[k].cost)o[r]=Math.round(B[k].cost[r]*(1+.8*(L-1)));return o};
 const canPay=c=>Object.keys(c).every(r=>s.res[r]>=c[r]);
@@ -243,27 +243,50 @@ V.settings=()=>`<div class="card"><h3>تنظیمات</h3>${setHTML()}<div class=
 
 /* ---------- رندر ---------- */
 const NAV=[['manage','🏠','مدیریت'],['build','🏗️','ساختمان‌ها'],['surv','👥','بازماندگان'],['explore','🗺️','اکتشاف'],['market','🛒','بازار'],['quests','🎯','مأموریت‌ها'],['events','📜','رویدادها'],['help','📖','راهنما'],['settings','⚙️','تنظیمات']];
+const POS={dorm:[84,50],kitchen:[62,50],command:[38,50],storage:[14,50],farm:[84,77],purifier:[62,77],workshop:[38,77],clinic:[14,77]};
+function skyline(W,H,layers){let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;let o='';
+ layers.forEach(([col,mn,mx,wn,op])=>{let x=-10,g='',w2='';
+  while(x<W){const w=34+R()*64,h=mn+R()*(mx-mn),y=H-h;
+   g+=R()<.4?`<polygon points="${x},${y} ${x+w*.5},${y-8-R()*14} ${x+w},${y+10+R()*16} ${x+w},${H} ${x},${H}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+   if(wn&&R()<.55)for(let i=0,n=1+Math.floor(R()*3);i<n;i++)w2+=`<rect class="wn ${R()<.5?'b':''}" x="${x+6+R()*(w-16)}" y="${y+14+R()*(h-30)}" width="5" height="7"/>`;
+   x+=w+R()*10}
+  o+=`<g fill="${col}" opacity="${op}">${g}</g><g fill="#f08a2b">${w2}</g>`});return o}
+const SKY=skyline(1000,300,[['#0f1730',120,230,1,1],['#080c17',60,150,1,1]]);
+let sceneKey='';
+function mapHTML(){
+ const home=s.surv.filter(p=>!p.away).slice(0,9);
+ const bd=Object.keys(B).map(k=>{const[x,y]=POS[k],L=lvl(k),q=inQ(k);
+  return`<div class="bd ${L?'':'empty'} ${q?'busy':''}" style="right:${x}%;top:${y}%" data-a="tab" data-t="build" title="${B[k].n}"><div class="tile">${q?'🚧':B[k].i}${L?`<span class="pips">${'◆'.repeat(L)}</span>`:''}${q?`<span class="pg"><i style="width:${(1-q.left/B[k].t)*100}%"></i></span>`:''}</div><span class="lb">${B[k].n}${q?` · ${fa(q.left)} روز`:L?` · سطح ${fa(L)}`:' · +'}</span></div>`}).join('');
+ const ppl=home.map((p,i)=>`<span class="ppl ${i%2?'b':''}" style="right:${8+(p.id*37)%80}%;animation-delay:-${(p.id*13)%9}s;animation-duration:${8+p.id%5}s" title="${p.name}">${SPEC[p.spec].i}</span>`).join('');
+ const exs=s.exp.length?`<div class="exps">${s.exp.map(e=>`<span>🚶 ${Z[e.zone].n} · ${fa(e.left)} روز</span>`).join('')}</div>`:'';
+ const wx={clear:'',storm:'🌩️ طوفان',heat:'🔥 گرمای شدید',cold:'❄️ سرمای شدید'}[s.weather.t];
+ return`<svg class="sk" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SKY}</svg><div class="ground"></div><div class="road"></div><div class="fence"></div>${wx?`<div class="wxl">${wx}</div>`:''}${exs}<div class="camp">🔥</div>${bd}${ppl}`}
 function render(){if(!s)return;
  if(s.tut.on){let g=0;while(s.tut.on&&TUT[s.tut.step]&&TUT[s.tut.step].w&&TUT[s.tut.step].w()&&g++<8)s.tut.step++;if(s.tut.step>=TUT.length)s.tut.on=false}
- document.body.classList.toggle('nomotion',!SETT.motion);
- $('#top').innerHTML=`<div class="tl"><b>روز ${fa(s.day)}</b><span>🕒 ${clock()}</span><span title="بازماندگان">👥 ${fa(s.surv.length)}/${fa(housing())}</span></div><div id="res">${Object.keys(RES).map(k=>`<div class="chip ${s.res[k]<10&&k!=='money'?'low':''}" title="${RES[k].n}">${RES[k].i}<b>${fa(s.res[k])}</b><span class="nm">${RES[k].n}</span></div>`).join('')}</div>`;
- const hr=s.hour,w=s.weather.t;$('#scene').className=(hr<8?'dawn':hr>=18?'night':'')+' '+(w!=='clear'?w:'');
- $('#scene').innerHTML=`<div class="ground"></div><div class="slots">${Object.keys(B).map(k=>{const L=lvl(k),q=inQ(k);return`<div class="slot ${L?'':'empty'} ${q?'busy':''}" data-a="tab" data-t="build" title="${B[k].n}"><span class="ic">${B[k].i}</span><span>${B[k].n}</span><small>${q?`⏳ ${fa(q.left)} روز`:L?`سطح ${fa(L)}`:'خالی'}</small></div>`}).join('')}</div>`;
- $('#nav').innerHTML=NAV.map(([k,i,n])=>`<button data-a="tab" data-t="${k}" data-tab="${k}" class="${tab===k?'on':''}">${i} ${n}${k==='quests'&&Q.some(q=>!s.claimed[q.id]&&q.ck()[0]>=q.ck()[1])?' 🔸':''}</button>`).join('');
- $('#panel').innerHTML=V[tab]();tutUI()}
+ document.body.classList.toggle('nomotion',!SETT.motion);document.body.classList.toggle('tuton',!!s.tut.on);
+ const r=calc();
+ $('#top').innerHTML=`<span class="brand">LAST <b>SHELTER</b></span><div class="tl"><span class="tag2">📅 روز <b>${fa(s.day)}</b></span><span class="tag2">🕒 ${clock()}</span><span class="tag2" title="بازماندگان">👥 <b>${fa(s.surv.length)}</b>/${fa(housing())}</span><span class="tag2 mor" title="روحیه">${s.morale<40?'😟':'🙂'}<div class="bar ${s.morale<40?'o':''}"><i style="width:${s.morale}%"></i></div></span></div><button class="btn sm" style="margin-right:auto" data-a="save">💾 ذخیره</button>`;
+ $('#res').innerHTML=Object.keys(RES).map(k=>{const n=(r.prod[k]||0)-(r.use[k]||0),c=cap(),low=(k!=='money'&&s.res[k]<10)||(n<0&&s.res[k]<-n*3);
+  return`<div class="rc ${low?'low':''}" title="${RES[k].n}"><div class="h"><div class="ic">${RES[k].i}</div><div><div class="nm">${RES[k].n}</div><div class="v">${fa(s.res[k])}</div></div></div>${k!=='money'?`<div class="bar ${low?'o':''}"><i style="width:${clamp(s.res[k]/c*100,0,100)}%"></i></div>`:''}<div class="d ${n<0?'m':'p'}">${n<0?'−':'+'}${fa(Math.abs(n))} در روز${k!=='money'?` · سقف ${fa(c)}`:''}</div></div>`}).join('');
+ const hr=s.hour,w=s.weather.t,sc=$('#scene');sc.className=(hr<8?'dawn':hr>=18?'night':'')+' '+(w!=='clear'?w:'');
+ const mk=mapHTML();if(mk!==sceneKey){sceneKey=mk;sc.innerHTML=mk}
+ $('#dash').innerHTML=V.manage();
+ $('#nav').innerHTML=NAV.map(([k,i,n])=>`<button data-a="tab" data-t="${k}" data-tab="${k}" class="${tab===k?'on':''}"><span class="ni">${i}</span>${n}${k==='quests'&&Q.some(q=>!s.claimed[q.id]&&q.ck()[0]>=q.ck()[1])?'<span class="dot">●</span>':''}</button>`).join('');
+ const win=$('#win');if(tab==='manage'||!V[tab])win.classList.add('hidden');else{win.classList.remove('hidden');const n=NAV.find(x=>x[0]===tab);$('#wtitle').textContent=n[1]+' '+n[2];$('#winbody').innerHTML=V[tab]()}
+ tutUI()}
 
 /* ---------- آموزش ---------- */
 const TUT=[
  {s:'#top',t:'نوار بالا: روز، ساعت و تعداد بازماندگان. هر عمل مهم یک ساعت از روز را می‌گیرد.'},
  {s:'#res',t:'منابع: غذا، آب، چوب، آهن، سوخت و پول. مصرف روزانه به تعداد بازماندگان بستگی دارد و اگر غذا یا آب تمام شود سلامت همه افت می‌کند. منابع از تولید ساختمان‌ها، اکتشاف و بازار می‌آیند.'},
  {s:'[data-tab=build]',t:'منوی کناری: بخش‌های بازی. حالا وارد «ساختمان‌ها» شو.',w:()=>tab==='build'},
- {s:'#panel',t:'یک ساختمان بساز؛ پیشنهاد: «مزرعه کوچک». ساخت منابع مصرف می‌کند و چند روز طول می‌کشد.',w:()=>s.q.length>0||Object.keys(s.bl).length>0},
+ {s:'#winbody',t:'یک ساختمان بساز؛ پیشنهاد: «مزرعه کوچک». ساخت منابع مصرف می‌کند و چند روز طول می‌کشد.',w:()=>s.q.length>0||Object.keys(s.bl).length>0},
  {s:'[data-tab=surv]',t:'حالا به «بازماندگان» برو.',w:()=>tab==='surv'},
  {s:'#cands',t:'یک بازمانده از داوطلبان استخدام کن. هر نفر هزینه استخدام و نگهداری روزانه دارد.',w:()=>s.stats.hired>=1},
  {s:'#endday',t:'«پایان روز» را بزن تا مصرف، تولید، ساخت‌وساز و رویدادها محاسبه شوند. گزارش را بخوان.',w:()=>s.day>=2},
- {s:'#panel',t:'در کارت هر بازمانده، «محل فعالیت» را روی نگهبانی یا ساختمان ساخته‌شده بگذار. تخصص را هم از همان کارت می‌توان تغییر داد (با افت یک سطح مهارت).',w:()=>s.surv.some(p=>p.place!=='idle')},
+ {s:'#winbody',t:'در کارت هر بازمانده، «محل فعالیت» را روی نگهبانی یا ساختمان ساخته‌شده بگذار. تخصص را هم از همان کارت می‌توان تغییر داد (با افت یک سطح مهارت).',w:()=>s.surv.some(p=>p.place!=='idle')},
  {s:'[data-tab=explore]',t:'حالا به «اکتشاف» برو.',w:()=>tab==='explore'},
- {s:'#panel',t:'منطقه، اعضای گروه و مدت را انتخاب و «اعزام گروه» را بزن. غنیمت به مهارت، تجهیزات و خطر بستگی دارد.',w:()=>s.stats.sent>=1},
+ {s:'#winbody',t:'منطقه، اعضای گروه و مدت را انتخاب و «اعزام گروه» را بزن. غنیمت به مهارت، تجهیزات و خطر بستگی دارد.',w:()=>s.stats.sent>=1},
  {s:'#endday',t:'با «پایان روز» گروه در آخر مدت برمی‌گردد. مأموریت‌ها و راهنمای کامل در منو هستند. موفق باشی!'}
 ];
 function tutUI(){$$('.hl').forEach(e=>e.classList.remove('hl'));const t=$('#tut');
@@ -278,7 +301,8 @@ function toMenu(){s=null;$('#game').classList.remove('on');$('#start').classList
 function showGame(){$('#start').classList.remove('on');$('#game').classList.add('on')}
 function startNew(){newState();tab='manage';ex={zone:'store',party:[],days:1};showGame();save(true);render();modal('روز اول','<p>جهان فرو ریخته؛ تو و دو بازمانده در آخرین پناهگاه مانده‌اید. منابع محدود است. هوشمندانه تصمیم بگیر.</p>',[{t:'شروع',c:'pri'}],'🏚️')}
 const H={
- tab:d=>{tab=d.t;render();scrollTo(0,0)},
+ tab:d=>{tab=d.t;render()},
+ closewin:()=>{tab='manage';render()},
  newgame:()=>hasSave()?confirmBox('با شروع بازی جدید، ذخیره قبلی پاک می‌شود. مطمئنی؟',()=>{startNew();return true}):startNew(),
  continue:()=>{if(load()){showGame();tab='manage';render()}else toast('ذخیره‌ای پیدا نشد','warn')},
  helpModal:()=>modal('راهنما',helpHTML(),[{t:'بستن',c:'pri'}],'📖'),
@@ -324,3 +348,9 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(t
 window.addEventListener('beforeunload',()=>save());
 document.body.classList.toggle('nomotion',!SETT.motion);
 $('#btnContinue').disabled=!hasSave();
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s&&!mo&&tab!=='manage'){tab='manage';render()}});
+/* پس‌زمینه صفحه شروع */
+$('#skyStart').setAttribute('viewBox','0 0 1200 400');$('#skyStart').innerHTML=skyline(1200,400,[['#0e1527',150,300,1,1],['#070a14',70,190,1,1]]);
+/* اگر style.css پیدا نشد، هشدار نمایش بده */
+if(!getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()){const d=document.createElement('div');d.id='cssfail';d.style.cssText='position:fixed;top:0;left:0;right:0;background:#b33;color:#fff;padding:10px;text-align:center;z-index:999';d.textContent='فایل style.css بارگذاری نشد. نام فایل‌ها باید دقیقاً index.html و style.css و script.js باشد و هر سه در یک پوشه کنار هم باشند.';document.body.prepend(d)}
