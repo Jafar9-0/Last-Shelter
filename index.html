@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>LAST SHELTER — آخرین پناهگاه</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="start" class="screen on">
+  <svg class="sky" viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#0b1222" d="M0 300V190l40-10v-40h50v30l30-8v-60h60v70l40-12v-30h44v42l36-10v-90h54v100l30-6v-34h46v44l40-12v-70h60v78l36-8v-36h50v46l34-8v-56h58v66l32-6V300z"/>
+    <path fill="#070b14" d="M0 300v-70l60-12v-34h40v32l50-10v-48h50v54l50-12v-24h40v30l60-14v-60h46v66l50-10v-36h50v40l60-12v-52h48v60l50-10v-26h46v34l44-10V300z"/>
+    <g fill="#f08a2b"><rect x="112" y="205" width="6" height="8"/><rect x="396" y="190" width="6" height="8"/><rect x="618" y="198" width="6" height="8"/></g>
+  </svg>
+  <div class="startbox">
+    <h1 class="logo">LAST<br>SHELTER</h1>
+    <div class="stripe"></div>
+    <p class="sub">آخرین پناهگاه</p>
+    <p class="tag">جهان تمام شد. پناهگاه تو هنوز ایستاده است.</p>
+    <div class="menu">
+      <button class="btn pri" data-a="newgame">شروع بازی جدید</button>
+      <button class="btn" id="btnContinue" data-a="continue">ادامه بازی</button>
+      <button class="btn" data-a="helpModal">آموزش و راهنما</button>
+      <button class="btn" data-a="settingsModal">تنظیمات</button>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <header id="top"></header>
+  <div id="layout">
+    <nav id="nav"></nav>
+    <main>
+      <div id="scene"></div>
+      <div id="panel"></div>
+    </main>
+  </div>
+  <button id="endday" data-a="end">پایان روز ◀</button>
+</section>
+
+<div id="modal" class="hidden"></div>
+<div id="tut" class="hidden"></div>
+<div id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
